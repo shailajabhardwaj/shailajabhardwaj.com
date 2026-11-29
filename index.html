@@ -136,7 +136,13 @@
     //  2. Connectivity: the radii must be symmetric (r and S-r both present) so every
     //     arc meets an arc in the neighbouring tile, whichever way that tile is turned.
     // So radii sit in (0.293*S, 0.707*S), centred on S/2. 0.33..0.67 leaves a visible gap.
-    const S = 44;              // tile size (px)
+    //
+    // A third "U-turn" tile adds intricacy: on each edge it joins the point at r to the
+    // point at S-r with a half-circle centred on the edge midpoint (radius S/2 - r).
+    // Its largest radius is 0.17*S, and neighbouring edge midpoints are 0.707*S apart,
+    // so these never cross either, and they use the same edge points as the other tiles.
+    const S = 32;              // tile size (px)
+    const U_TURN_CHANCE = 0.18; // share of tiles that are U-turn tiles
     const N = 4;               // concentric arcs per corner
     const LO = 0.33, HI = 0.67;
     const radii = Array.from({ length: N }, (_, k) => S * (LO + (HI - LO) * k / (N - 1)));
@@ -151,9 +157,15 @@
         if (type === 0) {      // arcs around top-left and bottom-right corners
           arc(x, y, r, 0, Math.PI / 2);
           arc(x + S, y + S, r, Math.PI, Math.PI * 1.5);
-        } else {               // arcs around top-right and bottom-left corners
+        } else if (type === 1) { // arcs around top-right and bottom-left corners
           arc(x + S, y, r, Math.PI / 2, Math.PI);
           arc(x, y + S, r, Math.PI * 1.5, Math.PI * 2);
+        } else if (r < S / 2) {  // U-turn tile: nested half-circles on every edge
+          const u = S / 2 - r;
+          arc(x + S / 2, y, u, 0, Math.PI);                         // top edge
+          arc(x + S / 2, y + S, u, Math.PI, Math.PI * 2);           // bottom edge
+          arc(x, y + S / 2, u, -Math.PI / 2, Math.PI / 2);          // left edge
+          arc(x + S, y + S / 2, u, Math.PI / 2, Math.PI * 1.5);     // right edge
         }
       }
     }
@@ -163,8 +175,9 @@
       const w = window.innerWidth, h = window.innerHeight;
       const cols = Math.ceil(w / S) + 1;
       const rows = Math.ceil(h / S) + 1;
-      // Pick each tile's orientation once, so both canvases get exactly the same pattern.
-      const types = Array.from({ length: rows * cols }, () => (Math.random() < 0.5 ? 0 : 1));
+      // Pick each tile's type once, so both canvases get exactly the same pattern.
+      const types = Array.from({ length: rows * cols }, () =>
+        Math.random() < U_TURN_CHANCE ? 2 : (Math.random() < 0.5 ? 0 : 1));
 
       for (const canvas of canvases) {
         // Draw at device resolution so the thin arcs stay crisp on high-DPI screens.

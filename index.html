@@ -43,8 +43,19 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 0.11;
   }
+  #truchet { opacity: 0.11; }
+  /* Same pattern, brighter, only visible in a soft circle around the cursor.
+     --glow-x / --glow-y come from cursor-glow.js. */
+  #truchet-glow {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    -webkit-mask-image: radial-gradient(circle 190px at var(--glow-x, -999px) var(--glow-y, -999px),
+      #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+            mask-image: radial-gradient(circle 190px at var(--glow-x, -999px) var(--glow-y, -999px),
+      #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  }
+  .glow-active #truchet-glow { opacity: 0.4; }
   .content {
     position: relative;
     z-index: 10;
@@ -94,6 +105,7 @@
   <div class="gradient-bg"></div>
   <div class="grain"></div>
   <canvas id="truchet"></canvas>
+  <canvas id="truchet-glow"></canvas>
 
   <div class="content">
     <p class="text">coming soon :-)</p>
@@ -112,8 +124,10 @@
   </div>
 
   <script>
-    const canvas = document.getElementById('truchet');
-    const ctx = canvas.getContext('2d');
+    // Two canvases with identical tiles: a faint base layer and a brighter copy
+    // that is only revealed around the cursor (see #truchet-glow in the CSS).
+    const canvases = [document.getElementById('truchet'), document.getElementById('truchet-glow')];
+    let ctx;
 
     // Truchet tiles made of concentric quarter-circle arcs, with no overlapping lines.
     // Each tile draws N arcs around two opposite corners. Two rules keep it clean:
@@ -145,28 +159,36 @@
     }
 
     function draw() {
-      // Draw at device resolution so the thin arcs stay crisp on high-DPI screens.
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(window.innerWidth * dpr);
-      canvas.height = Math.round(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const cols = Math.ceil(window.innerWidth / S) + 1;
-      const rows = Math.ceil(window.innerHeight / S) + 1;
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      // Lines are drawn solid white and the whole canvas is made transparent in CSS,
-      // so the round line caps where tiles meet don't show up as brighter dots.
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 0.9;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++)
-          drawTile(c * S, r * S, Math.random() < 0.5 ? 0 : 1);
-      ctx.stroke();
+      const w = window.innerWidth, h = window.innerHeight;
+      const cols = Math.ceil(w / S) + 1;
+      const rows = Math.ceil(h / S) + 1;
+      // Pick each tile's orientation once, so both canvases get exactly the same pattern.
+      const types = Array.from({ length: rows * cols }, () => (Math.random() < 0.5 ? 0 : 1));
+
+      for (const canvas of canvases) {
+        // Draw at device resolution so the thin arcs stay crisp on high-DPI screens.
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        // Lines are drawn solid white and each canvas is made transparent in CSS,
+        // so the round line caps where tiles meet don't show up as brighter dots.
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 0.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++)
+            drawTile(c * S, r * S, types[r * cols + c]);
+        ctx.stroke();
+      }
     }
 
     draw();
     window.addEventListener('resize', draw);
   </script>
+  <script src="cursor-glow.js" defer></script>
 </body>
 </html>

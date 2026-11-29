@@ -142,7 +142,7 @@
     // Its largest radius is 0.17*S, and neighbouring edge midpoints are 0.707*S apart,
     // so these never cross either, and they use the same edge points as the other tiles.
     const S = 32;              // tile size (px)
-    const U_TURN_CHANCE = 0.18; // share of tiles that are U-turn tiles
+    const U_TURN_CHANCE = 0.08; // share of tiles that are U-turn tiles
     const N = 4;               // concentric arcs per corner
     const LO = 0.33, HI = 0.67;
     const radii = Array.from({ length: N }, (_, k) => S * (LO + (HI - LO) * k / (N - 1)));
